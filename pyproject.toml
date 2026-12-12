@@ -1,0 +1,100 @@
+[project]
+name = "review_insights"
+description = "review-insights"
+license = "MIT"
+license-files = ["LICENSE"]
+version = "0.0.1"
+readme = "README.md"
+keywords = []
+authors = [{name = "mahesh jayaraj"}]
+requires-python = ">=3.14"
+dependencies = [
+]
+
+[dependency-groups]
+build = ["hatchling"]
+dev = [
+    "prek>=0.5.3",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.16.8",
+    "rumdl>=0.2.77",
+    "ty>=0.0.83",
+]
+smoke = ["pytest>=9.1.1"]
+
+[tool.ruff]
+extend-exclude = ["*.md"]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "B",  # bugbear
+    "D",  # pydocstyle
+    "E",  # pycodestyle errors
+    "F",  # pyflakes
+    "I",  # isort
+    "N",  # pep8-naming conventions
+    "W",  # pycodestyle warnings
+    "C4", # comprehensions
+    "PL", # pylint
+    "PT", # flake8-pytest-style
+    "PIE", # misc lints
+    "PYI", # flake8-pyi
+    "TID", # tidy imports
+    "TC", # type-checking imports
+    "RUF", # Ruff-specific rules
+    "RSE", # flake8-raise
+    "ICN001", # unconventional-import-alias
+]
+ignore = [
+    "RUF001",  # Ambiguous unicode character in string
+    "RUF002",  # Ambiguous unicode character in docstring
+    "N806", # Non-lowercase variable in function
+    "PLR0911", # Too many returns
+    "PLR0912", # Too many branches
+    "PLR0913", # Too many arguments to function call
+    "PLR0914", # Too many locals
+    "PLR0915", # Too many statements
+    "PLR1702", # Too many nested-blocks
+    "PT013",   # Incorrect import of pytest
+    "PLR2004", # Magic value used in comparison
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401", "F403"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "review_insights"]
+addopts = "--doctest-modules --durations=5"
+doctest_optionflags = "NORMALIZE_WHITESPACE"
+
+[tool.coverage.run]
+source = ["review_insights"]
+omit = ["review_insights/__main__.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    'pragma: no cover',
+    'def __repr__',
+    'if self\.debug',
+    'raise AssertionError',
+    'raise NotImplementedError',
+    'if 0:',
+    'if __name__ == .__main__.:',
+    '^\s*\.\.\.',
+]
+
+[build-system]
+build-backend = "hatchling.build"
+requires = ["hatchling"]
+
+[tool.hatch.build.targets.wheel]
+include = ["review_insights"]
+exclude = ["tests/"]
+
+[tool.hatch.build.targets.wheel.sources]
+"" = "."
