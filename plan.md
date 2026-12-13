@@ -269,6 +269,8 @@ into `master` for a release. Write code with the `write-code` skill and tests wi
       `AGENTS.md`.
 - [x] 0.2 Fix the `README.md` badge links: they say `mkaws2021`, the remote is `mkjaws2021`.
 - [x] 0.3 Record the project's purpose in `AGENTS.md`, which asks for it.
+- [x] 0.4 Add `scripts/next_version.py`, which calculates a semantic version for each branch.
+- [x] 0.5 Build the wheel reproducibly in CI and publish it, with one pipeline for every branch.
 
 ### 1. Foundation
 

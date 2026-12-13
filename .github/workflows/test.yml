@@ -1,37 +1,20 @@
 name: Test
 
 on:
-  pull_request: {}
-  push:
-    branches: [master, integ]
+  workflow_call: {}
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   test:
-    strategy:
-      matrix:
-        python-version: ['3.14']
-        os: [ubuntu-latest]
-
-    name: Python ${{ matrix.os }} ${{ matrix.python-version }}
-    runs-on: ${{ matrix.os }}
+    name: Checks and tests
+    runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install the latest version of uv
-        uses: astral-sh/setup-uv@v10.2.0
-        with:
-          enable-cache: true
-
-      - name: Install Python
-        run: uv python install ${{ matrix.python-version }}
+      - uses: ./.github/actions/setup
 
       - name: Install dependencies
         run: uv sync --locked
