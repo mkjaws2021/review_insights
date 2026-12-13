@@ -1,6 +1,7 @@
 """Loading and validation of the configuration file."""
 
 import os
+import re
 import tomllib
 from pathlib import Path
 from typing import Annotated, Self
@@ -17,6 +18,8 @@ CONFIG_FILE_NAME = "config.toml"
 # Parts of a key that suggest its value is a credential
 _SECRET_WORDS = ("token", "password", "secret")
 
+_PROJECT = re.compile(r"[\w.-]+(/[\w.-]+)*")
+
 
 def _check_base_url(url: str) -> str:
     """Return `url` without a trailing slash, refusing one that could expose a token.
@@ -25,6 +28,7 @@ def _check_base_url(url: str) -> str:
     """
     try:
         parts = urlsplit(url)
+        _ = parts.port  # checked only when read
     except ValueError:
         raise ValueError("is not a valid URL") from None
     if parts.scheme != "https" or not parts.hostname:
@@ -34,6 +38,13 @@ def _check_base_url(url: str) -> str:
     if parts.query or parts.fragment:
         raise ValueError("must not contain a query or fragment")
     return url.rstrip("/")
+
+
+def _check_project(project: str) -> str:
+    """Return `project`, refusing a URL or anything else that is not a path on the host."""
+    if not _PROJECT.fullmatch(project):
+        raise ValueError("must be a path on the host, such as my-group/python-service")
+    return project
 
 
 class _Section(BaseModel):
@@ -67,7 +78,7 @@ class RepositoryConfig(_Section):
     """
 
     provider: ProviderName
-    project: str = Field(min_length=1)
+    project: Annotated[str, AfterValidator(_check_project)]
     base_url: Annotated[str, AfterValidator(_check_base_url)] | None = None
 
     @model_validator(mode="after")
@@ -116,7 +127,8 @@ def load_config(path: Path) -> Config:
         ConfigError: file is missing, unreadable, not TOML, or has an invalid value
     """
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        # Windows editors may start the file with a byte order mark, which tomllib refuses
+        data = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError as error:
         raise ConfigError(f"No configuration file at {path}") from error
     except OSError as error:

@@ -44,8 +44,14 @@ def test_base_url_loses_its_trailing_slash(tmp_path: Path) -> None:
     [
         ('[repositories.a]\nprovider = "svn"\nproject = "x/y"', "repositories.a.provider"),
         ('[repositories.a]\nprovider = "github"\nproject = "x"', "owner/name"),
-        ('[repositories.a]\nprovider = "github"\nproject = "x/"', "owner/name"),
+        ('[repositories.a]\nprovider = "github"\nproject = "x/"', "repositories.a.project"),
         (f'{REPOSITORY}base_url = "http://git.example.com"', "repositories.service.base_url"),
+        ('[repositories.a]\nprovider = "gitlab"\nproject = " "', "repositories.a.project"),
+        (
+            '[repositories.a]\nprovider = "gitlab"\nproject = "https://gitlab.com/x/y"',
+            "repositories.a.project",
+        ),
+        (f'{REPOSITORY}base_url = "https://host:port"', "repositories.service.base_url"),
         (f'{REPOSITORY}base_url = "https://"', "repositories.service.base_url"),
         (f"{REPOSITORY}[analysis]\nminimum_occurrences = 0", "analysis.minimum_occurrences"),
         (f'{REPOSITORY}[analysis]\nauthor = ["me"]', "analysis.author"),
@@ -79,6 +85,17 @@ def test_token_in_the_file_points_to_the_environment(tmp_path: Path) -> None:
     """A token in the file is rejected with the place it belongs."""
     with raises(ConfigError, match="GITLAB_TOKEN"):
         load(tmp_path, f'{REPOSITORY}token = "hunter2"')
+
+
+def test_byte_order_mark_is_ignored(tmp_path: Path) -> None:
+    """A file saved by a Windows editor that adds a byte order mark still loads."""
+    assert "service" in load(tmp_path, f"\ufeff{REPOSITORY}").repositories
+
+
+def test_nested_gitlab_group_is_a_valid_project(tmp_path: Path) -> None:
+    """GitLab projects may sit several groups deep."""
+    config = load(tmp_path, REPOSITORY.replace("group/service", "group/sub.group/my-service"))
+    assert config.repositories["service"].project == "group/sub.group/my-service"
 
 
 def test_missing_file_is_a_config_error(tmp_path: Path) -> None:
