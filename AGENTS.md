@@ -47,13 +47,18 @@ uv add <package>                # add a dependency, after asking
 
 ## Repository overview
 
-Purpose: not yet written; ask the user and record it here
+Purpose: turn the review feedback on past GitLab merge requests and GitHub pull requests into
+lessons, and those lessons into a checklist to consult before raising the next one. `plan.md` holds
+the design and the milestones.
 
 Structure:
 
 - `review_insights/` - source code (this is a flat layout)
 - `tests/` - test suite
-- `.github/workflows/` - CI/CD (test)
+- `scripts/` - CI helpers, not shipped in the wheel (version calculation)
+- `.github/workflows/` - CI/CD; `ci.yml` runs on every branch and calls `test.yml`, `package.yml`,
+  and `publish.yml`
+- `.github/actions/setup/` - the uv and Python versions CI uses
 - `.agents/skills/` - agent skills
 - `.claude/` - Claude Code settings and hooks; `.claude/skills/` is a symlink to `.agents/skills/`
 - `.codex/` - Codex hooks
@@ -80,10 +85,34 @@ CI.
 Claude Code's `attribution` setting is empty, so its commits and PRs carry no agent trailer.
 Machine-local Claude Code overrides go in `.claude/settings.local.json` (gitignored).
 
+## Versions and packages
+
+CI calculates the version with `scripts/next_version.py`; never edit `version` in `pyproject.toml`.
+
+| Branch | Version | Published to |
+| --- | --- | --- |
+| `feature/*` | `0.2.0-dev.5+g1a2b3c4d` | Container registry |
+| `integ` | `0.2.0-rc.5` | Container registry, GitHub pre-release |
+| `master` | `0.2.0` | Container registry, GitHub release |
+
+The bump comes from the Conventional Commits since the last release: `feat:` raises the minor
+version, `!` or a `BREAKING CHANGE:` footer the major version (the minor before 1.0.0), and anything
+else the patch. The number after `dev` or `rc` counts the commits since the last release. To leave
+0.x, tag the release commit `v1.0.0` by hand.
+
+The wheel carries the same version in Python's spelling, such as `0.2.0rc5`. A build is reproducible:
+actions are pinned by commit, uv and Python by exact version, and build dependencies by hash from
+`uv.lock`. CI builds every wheel twice and fails if the two differ.
+
 ## Commits and pull requests
 
-- Create a branch for new work; do not develop on `master`. If another agent is working in this
+- `master` holds releases and `integ` holds reviewed work. Branch `feature/<name>` from `integ`, one
+  per milestone, and open its PR against `integ`. Never commit to `master` or `integ` directly.
+- A PR needs the user's review before it merges into `integ`.
+- If another agent is working in this
   directory, offer a worktree (`git worktree add ../<repo>-<feature>`), and remove it once merged.
+- Title commits and PRs as Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`). The title of a
+  squash-merged PR decides the next version.
 - Break work into commits that each make sense alone.
 - Never credit an AI agent as an author or co-author on commits or PR messages. Commits or PRs
   that do will be rejected.
@@ -91,7 +120,8 @@ Machine-local Claude Code overrides go in `.claude/settings.local.json` (gitigno
 - Follow `.github/pull_request_template.md` for PR descriptions. Fill the sections that apply,
   delete empty sections, and pass the text to `gh pr create` with `--body-file`.
 
-PRs are squash-merged. Merge with
+Feature PRs are squash-merged into `integ`. `integ` goes to `master` with a merge commit, so the two
+branches keep a shared history. Merge a feature PR with
 `gh pr merge N --squash --subject "<title> (#N)" --body-file <file>` (don't use GitHub's default).
 The body expresses the net change and why, measurement summaries, known limits, and breaking changes.
 Branch history, verification, questions, and follow-ups stay in PR. Small PRs need only subject.
