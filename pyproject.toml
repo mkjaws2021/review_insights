@@ -3,7 +3,7 @@ name = "review_insights"
 description = "review-insights"
 license = "MIT"
 license-files = ["LICENSE"]
-version = "0.0.1"
+version = "0.0.1"  # placeholder; CI sets the real one from scripts/next_version.py
 readme = "README.md"
 keywords = []
 authors = [{name = "mahesh jayaraj"}]
@@ -68,9 +68,13 @@ ignore = [
 convention = "google"
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "review_insights"]
+testpaths = ["tests", "review_insights", "scripts"]
+pythonpath = ["scripts"]
 addopts = "--doctest-modules --durations=5"
 doctest_optionflags = "NORMALIZE_WHITESPACE"
+
+[tool.ty.environment]
+root = [".", "scripts"]
 
 [tool.coverage.run]
 source = ["review_insights"]
