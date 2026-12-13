@@ -16,7 +16,7 @@ install one by its URL:
 pip install https://github.com/mkjaws2021/review_insights/releases/download/v0.1.0/review_insights-0.1.0-py3-none-any.whl
 ```
 
-Every build, feature branches included, is also in the GitHub container registry. `pip` cannot
+Released wheels and release candidates are also in the GitHub container registry. `pip` cannot
 install from there, so fetch the wheel with [ORAS](https://oras.land) first:
 
 ```sh

@@ -42,7 +42,6 @@ jobs:
 
       # First, so that a version already used for another commit stops the job
       - name: Tag the commit
-        if: github.ref_name == 'integ' || github.ref_name == 'master'
         run: |
           if [ "$(git rev-parse --quiet --verify "refs/tags/$TAG^{commit}")" != "$GITHUB_SHA" ]; then
             git tag "$TAG" "$GITHUB_SHA"
@@ -56,8 +55,7 @@ jobs:
         run: |
           wheel=$(ls -- *.whl)
           version=${TAG#v}
-          # A registry tag cannot contain a plus sign
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:${version//+/-}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
           oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
           oras push "$image" \
             --artifact-type application/vnd.python.wheel \
@@ -69,7 +67,6 @@ jobs:
           echo "Published \`$image\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create the GitHub release
-        if: github.ref_name == 'integ' || github.ref_name == 'master'
         env:
           GH_TOKEN: ${{ github.token }}
           KIND: ${{ github.ref_name == 'master' && '--latest' || '--prerelease' }}

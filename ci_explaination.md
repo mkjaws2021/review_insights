@@ -14,7 +14,7 @@ push or pull request
         +--> test -------+
         |                +--> publish
         +--> package ----+    only after both pass, and only on a push to
-                              feature/*, integ, or master
+                              integ or master
 ```
 
 `test` and `package` do not depend on each other, so they run at the same time. A full run takes
@@ -86,7 +86,8 @@ publish:
 ```
 
 - `needs` makes `publish` wait for both jobs. If either fails, nothing is published.
-- `if` limits it to pushes to `feature/*`, `integ`, and `master`. Pull requests never publish, since
+- `if` limits it to pushes to `integ` and `master`. Feature branches stop after `package`; their wheel
+  can be downloaded from the run page until GitHub deletes it. Pull requests never publish, since
   they may come from someone else's fork.
 - `with: tag:` hands over the version that `package` calculated, so it is calculated only once.
 
@@ -133,13 +134,15 @@ skipped or not installed. CI only reports problems; it never fixes files.
 
 ## Job 3: publish
 
+This job runs only on `integ` and `master`.
+
 1. **Download the wheel** from job 2. It is not rebuilt, so what is published is what was checked.
 2. **Install ORAS,** a tool that uploads any kind of file to a container registry.
-3. **Tag the commit** (`integ` and `master` only). This comes first, so a version that already
+3. **Tag the commit.** This comes first, so a version that already
    belongs to another commit stops the job before anything is uploaded.
 4. **Push to the container registry,** `ghcr.io/mkjaws2021/review_insights`. GitHub Packages has no
    Python registry, so the wheel is stored here as a generic file. `pip` cannot install from it.
-5. **Create a GitHub release** (`integ` and `master` only) with the wheel attached, which `pip` can
+5. **Create a GitHub release** with the wheel attached, which `pip` can
    install by URL. A release from `integ` is marked as a pre-release.
 
 ### Where the login comes from
@@ -167,21 +170,17 @@ The exception is the runner, `ubuntu-24.04`: GitHub still updates the software o
 
 ## Is this setup appropriate?
 
-Yes for the goal it was given: versioned, reproducible packages from every branch, through one
-shared pipeline. It is more than a project this small strictly needs, and these parts could change:
+Yes for its goal: versioned, reproducible packages through one pipeline that every branch shares.
+Feature branches are tested and built but not published, which keeps the registry to versions worth
+installing and means only `integ` and `master` runs can write to the repository.
+
+Known limits:
 
 | Point | Effect | Option |
 | --- | --- | --- |
-| Every feature push is published | Development versions pile up in the registry, and nothing removes them | Publish only from `integ` and `master`; feature wheels stay available as run artifacts |
-| `publish` can write to the repository on feature branches | It needs that only to tag and release, so this is more access than necessary | Solved by the option above |
-| A feature push with an open PR runs twice | Uses extra minutes | Run `push` only on `integ` and `master`, once feature branches stop publishing |
+| A feature push with an open PR runs twice | Uses extra minutes | Keep it: without the push run, a branch gets no checks until its PR is open |
 | Pinned versions do not update themselves | Fixes are missed until someone edits the files | Add Dependabot for the actions |
-| Three quick merges to `integ` | GitHub keeps one waiting run, so the middle merge may get no release | Acceptable: the next release contains its changes |
-
-**Recommendation:** stop publishing from feature branches. That settles the first two rows and makes
-the pipeline simpler. The cost is that a feature build can be downloaded only from its run page, and
-only until GitHub deletes the artifact. Keep the duplicate runs for now: they are short, and without
-them a feature branch gets no checks until its PR is open.
+| Three quick merges to `integ` | GitHub keeps one waiting run, so the middle merge may get no release | Accept it: the next release contains its changes |
 
 ## When a run fails
 

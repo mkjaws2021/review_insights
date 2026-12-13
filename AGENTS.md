@@ -91,7 +91,7 @@ CI calculates the version with `scripts/next_version.py`; never edit `version` i
 
 | Branch | Version | Published to |
 | --- | --- | --- |
-| `feature/*` | `0.2.0-dev.5+g1a2b3c4d` | Container registry |
+| Any other | `0.2.0-dev.5+g1a2b3c4d` | Nowhere; the wheel is an artifact of the CI run |
 | `integ` | `0.2.0-rc.5` | Container registry, GitHub pre-release |
 | `master` | `0.2.0` | Container registry, GitHub release |
 

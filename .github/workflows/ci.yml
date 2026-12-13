@@ -24,8 +24,7 @@ jobs:
     needs: [test, package]
     if: >-
       github.event_name == 'push' &&
-      (github.ref_name == 'master' || github.ref_name == 'integ' ||
-      startsWith(github.ref_name, 'feature/'))
+      (github.ref_name == 'master' || github.ref_name == 'integ')
     permissions:
       contents: write
       packages: write
