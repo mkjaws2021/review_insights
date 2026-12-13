@@ -47,7 +47,9 @@ uv add <package>                # add a dependency, after asking
 
 ## Repository overview
 
-Purpose: not yet written; ask the user and record it here
+Purpose: turn the review feedback on past GitLab merge requests and GitHub pull requests into
+lessons, and those lessons into a checklist to consult before raising the next one. `plan.md` holds
+the design and the milestones.
 
 Structure:
 
@@ -82,7 +84,10 @@ Machine-local Claude Code overrides go in `.claude/settings.local.json` (gitigno
 
 ## Commits and pull requests
 
-- Create a branch for new work; do not develop on `master`. If another agent is working in this
+- `master` holds releases and `integ` holds reviewed work. Branch `feature/<name>` from `integ`, one
+  per milestone, and open its PR against `integ`. Never commit to `master` or `integ` directly.
+- A PR needs the user's review before it merges into `integ`.
+- If another agent is working in this
   directory, offer a worktree (`git worktree add ../<repo>-<feature>`), and remove it once merged.
 - Break work into commits that each make sense alone.
 - Never credit an AI agent as an author or co-author on commits or PR messages. Commits or PRs
@@ -91,7 +96,8 @@ Machine-local Claude Code overrides go in `.claude/settings.local.json` (gitigno
 - Follow `.github/pull_request_template.md` for PR descriptions. Fill the sections that apply,
   delete empty sections, and pass the text to `gh pr create` with `--body-file`.
 
-PRs are squash-merged. Merge with
+Feature PRs are squash-merged into `integ`. `integ` goes to `master` with a merge commit, so the two
+branches keep a shared history. Merge a feature PR with
 `gh pr merge N --squash --subject "<title> (#N)" --body-file <file>` (don't use GitHub's default).
 The body expresses the net change and why, measurement summaries, known limits, and breaking changes.
 Branch history, verification, questions, and follow-ups stay in PR. Small PRs need only subject.
