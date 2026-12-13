@@ -17,6 +17,8 @@ review-insights checklist verify checklist.md     # non-zero exit while items ar
 
 In this document "MR" means a merge request or a pull request.
 
+GitLab and GitHub are both required, for the first release and for the project's own pipeline.
+
 ### Out of scope for the first release
 
 Web UI, multi-user server, PostgreSQL, Bitbucket, posting comments back to an MR, and LLM analysis.
@@ -272,6 +274,7 @@ into `master` for a release. Write code with the `write-code` skill and tests wi
 - [x] 0.4 Add `scripts/next_version.py`, which calculates a semantic version for each branch.
 - [x] 0.5 Build the wheel reproducibly in CI on every branch, and publish it from `integ` and
       `master`.
+- [x] 0.6 Run the same pipeline on GitLab.
 
 ### 1. Foundation
 
@@ -411,9 +414,7 @@ keeping it.
 
 ## Open questions
 
-Each has a default, so none blocks milestone 1.
+It has a default, so it blocks nothing.
 
-1. **Which provider do you use most?** Default: GitLab first, as ordered above. If your history is
-   on GitHub, swap 2.2 and 2.4 to reach real data sooner.
-2. **Whose MRs should it learn from?** Default: only yours, through `authors`. Learning from a whole
+1. **Whose MRs should it learn from?** Default: only yours, through `authors`. Learning from a whole
    team gives more patterns but stores colleagues' feedback, which they may want to know about.

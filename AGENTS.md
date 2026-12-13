@@ -55,10 +55,11 @@ Structure:
 
 - `review_insights/` - source code (this is a flat layout)
 - `tests/` - test suite
-- `scripts/` - CI helpers, not shipped in the wheel (version calculation)
+- `scripts/` - CI helpers shared by GitHub and GitLab, not shipped in the wheel (version and build)
 - `.github/workflows/` - CI/CD; `ci.yml` runs on every branch and calls `test.yml`, `package.yml`,
   and `publish.yml`
 - `.github/actions/setup/` - the uv and Python versions CI uses
+- `.gitlab-ci.yml` - the same pipeline for GitLab; change both together, tool versions included
 - `.agents/skills/` - agent skills
 - `.claude/` - Claude Code settings and hooks; `.claude/skills/` is a symlink to `.agents/skills/`
 - `.codex/` - Codex hooks
@@ -94,6 +95,8 @@ CI calculates the version with `scripts/next_version.py`; never edit `version` i
 | Any other | `0.2.0-dev.5+g1a2b3c4d` | Nowhere; the wheel is an artifact of the CI run |
 | `integ` | `0.2.0-rc.5` | Container registry, GitHub pre-release |
 | `master` | `0.2.0` | Container registry, GitHub release |
+
+On GitLab, `integ` and `master` publish to the project's PyPI package registry and a GitLab release.
 
 The bump comes from the Conventional Commits since the last release: `feat:` raises the minor
 version, `!` or a `BREAKING CHANGE:` footer the major version (the minor before 1.0.0), and anything

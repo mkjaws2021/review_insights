@@ -37,27 +37,10 @@ jobs:
           uv run --no-project python scripts/next_version.py --branch "$BRANCH" \
             | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
 
-      - name: Build twice and compare
+      - name: Build and check the wheel
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          uv version --frozen "$VERSION"
-          uv export --quiet --frozen --only-group build --no-emit-project \
-            --output-file "$RUNNER_TEMP/build-constraints.txt"
-          for directory in dist rebuilt; do
-            uv build --wheel --out-dir "$directory" --require-hashes \
-              --build-constraints "$RUNNER_TEMP/build-constraints.txt"
-          done
-          cmp dist/*.whl rebuilt/*.whl
-          sha256sum dist/*.whl | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Install the wheel and check its version
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          installed=$(uv run --isolated --no-project --with dist/*.whl python -c \
-            "import review_insights, importlib.metadata as m; print(m.version('review_insights'))")
-          test "$installed" = "$VERSION"
+        run: bash scripts/build_wheel.sh "$VERSION" dist | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

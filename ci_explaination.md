@@ -30,6 +30,8 @@ about 30 seconds.
 | `.github/workflows/publish.yml` | The `publish` job |
 | `.github/actions/setup/action.yml` | Installs uv and Python; shared by `test` and `package` |
 | `scripts/next_version.py` | Calculates the version; used by `package` |
+| `scripts/build_wheel.sh` | Builds and checks the wheel; used by `package` |
+| `.gitlab-ci.yml` | The same pipeline for GitLab |
 
 The three job files are *reusable workflows*: they start with `on: workflow_call`, so they run only
 when another workflow calls them. Each branch carries its own copy of these files, so a branch gets
@@ -123,13 +125,12 @@ skipped or not installed. CI only reports problems; it never fixes files.
    A `feat:` commit raises the middle number. A breaking change (`feat!:`) raises the first, or the
    middle one before 1.0.0. Anything else raises the last.
 
-3. **Build twice and compare.** Hatchling builds the wheel two times, and the job fails if they
-   differ by even one byte. Build tools are checked against the hashes in `uv.lock`.
+3. **Build and check the wheel** with `scripts/build_wheel.sh`. It builds from a clean copy of the
+   commit, two times, and fails if the two wheels differ by even one byte. Build tools are checked
+   against the hashes in `uv.lock`. It then installs the wheel in a clean environment, imports it,
+   and checks its version, which catches a wheel that builds but does not install.
 
-4. **Install the wheel** in a clean environment, import it, and check its version. This catches a
-   wheel that builds but does not install.
-
-5. **Upload it as an artifact,** which is how files pass between jobs: each job runs on its own
+4. **Upload it as an artifact,** which is how files pass between jobs: each job runs on its own
    machine.
 
 ## Job 3: publish
@@ -156,6 +157,22 @@ oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
 - `GH_TOKEN` is the run's temporary token, and it is what grants access. It expires when the job
   ends, so there is no password to store or rotate.
 - `--password-stdin` keeps the token out of the command line, where other processes could read it.
+
+## The same pipeline on GitLab
+
+GitHub ignores `.gitlab-ci.yml`, and GitLab ignores `.github/`, so each host runs its own file. Both
+call the same scripts, so one commit gets the same version on either host.
+
+| | GitHub | GitLab |
+| --- | --- | --- |
+| Checks | Separate steps in `test.yml` | All `prek` hooks, which are the same checks |
+| Version and wheel | `scripts/` | `scripts/` |
+| Published to | Container registry | Project's PyPI package registry, which `pip` can use |
+| Release | GitHub release | GitLab release, which has no pre-release mark |
+| Login | `GITHUB_TOKEN` | `CI_JOB_TOKEN`, also temporary and set by GitLab |
+
+No secrets need to be created on either host. On GitLab, the person who starts the pipeline must be
+allowed to create tags; if tags are protected, include them.
 
 ## Why versions are pinned
 
@@ -188,6 +205,6 @@ Known limits:
 | --- | --- | --- |
 | Any step in `test` | A check failed | Run `prek run -a --stage pre-push` locally |
 | Install dependencies | `uv.lock` is out of date | Run `uv lock` and commit the result |
-| Build twice and compare | Something in the build varies, such as a timestamp | Compare the two wheels |
+| Build and check the wheel | Something in the build varies, such as a timestamp | Compare the two wheels |
 | Tag the commit | The version is already used by another commit | Check whether the branch history was rewritten |
 | Push to the registry | The token may not write packages | Check the package's access settings on GitHub |

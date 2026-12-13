@@ -1,0 +1,65 @@
+# GitLab counterpart of .github/workflows/; both hosts run the same checks and scripts
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+stages: [verify, publish, release]
+
+default:
+  image: ghcr.io/astral-sh/uv:0.9.3-bookworm@sha256:fa8a7070516fca6dc692f43e03f8a80464ddc0235f638d58e23942c45f060e2f
+  interruptible: true
+
+variables:
+  GIT_DEPTH: "0" # the version comes from the history and tags
+  UV_PYTHON: 3.14.0
+  UV_MANAGED_PYTHON: "1" # the build GitHub uses, not the one in the image
+
+.on-release-branches:
+  interruptible: false
+  rules:
+    - if: $CI_COMMIT_BRANCH == "integ" || $CI_COMMIT_BRANCH == "master"
+
+test:
+  stage: verify
+  script:
+    - uv sync --locked
+    - uv run prek run --all-files --stage pre-push --show-diff-on-failure
+
+package:
+  stage: verify
+  script:
+    - uv run --no-project python scripts/next_version.py
+      --branch "${CI_COMMIT_BRANCH:-merge-request}" | tee version.env
+    - source version.env
+    - bash scripts/build_wheel.sh "$version" dist
+  artifacts:
+    paths: [dist/*.whl]
+    reports:
+      dotenv: version.env # gives later jobs $tag and $version
+
+publish:
+  extends: .on-release-branches
+  stage: publish
+  variables:
+    GIT_STRATEGY: none
+    UV_PUBLISH_URL: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/pypi
+    UV_PUBLISH_USERNAME: gitlab-ci-token
+    UV_PUBLISH_PASSWORD: $CI_JOB_TOKEN
+  script:
+    - uv publish --trusted-publishing never dist/*.whl
+
+release:
+  extends: .on-release-branches
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:v1.138.0@sha256:c44c8cc7247e1a42709bb913465a874e884cf576165539fb6eae0eaecd75309a
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - echo "Releasing $tag"
+  release:
+    tag_name: $tag
+    ref: $CI_COMMIT_SHA
+    name: $tag
+    description: Install version $version from the [package registry]($CI_PROJECT_URL/-/packages).
