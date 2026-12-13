@@ -9,6 +9,9 @@ keywords = []
 authors = [{name = "mahesh jayaraj"}]
 requires-python = ">=3.14"
 dependencies = [
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "typer>=0.29.3",
 ]
 
 [dependency-groups]
