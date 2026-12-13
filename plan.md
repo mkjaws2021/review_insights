@@ -274,11 +274,11 @@ into `master` for a release. Write code with the `write-code` skill and tests wi
 
 ### 1. Foundation
 
-- [ ] 1.1 Add the dependencies. Add `models.py` and `errors.py`; delete the empty
+- [x] 1.1 Add the dependencies. Add `models.py` and `errors.py`; delete the empty
       `review_insights.py`.
-- [ ] 1.2 Add `config.py`. Test: an unknown provider, an HTTP URL, and a token in the file are each
+- [x] 1.2 Add `config.py`. Test: an unknown provider, an HTTP URL, and a token in the file are each
       rejected with the offending key named.
-- [ ] 1.3 Add `cli.py`, `__main__.py`, and the `review-insights` script entry. Test: a bad config
+- [x] 1.3 Add `cli.py`, `__main__.py`, and the `review-insights` script entry. Test: a bad config
       exits with code 2 and one line, not a traceback.
 
 **Done when** `review-insights config check` validates a config file.
