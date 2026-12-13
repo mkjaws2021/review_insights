@@ -14,6 +14,9 @@ dependencies = [
     "typer>=0.29.3",
 ]
 
+[project.scripts]
+review-insights = "review_insights.cli:main"
+
 [dependency-groups]
 build = ["hatchling"]
 dev = [
